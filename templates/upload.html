@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}📤 رفع فيديو{% endblock %}
+
+{% block extra_css %}
+<style>
+.upload-container{max-width:700px;margin:32px auto}
+.preview-section{display:none;margin-top:20px}
+.preview-section.active{display:block}
+.preview-video{width:100%;max-height:400px;background:#000;border-radius:12px}
+.status-check{display:flex;gap:8px;align-items:center;margin:8px 0;padding:12px;border-radius:8px;font-size:13px}
+.status-valid{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:#22c55e}
+.status-invalid{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#ef4444}
+.status-checking{background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.3);color:#a855f7}
+.steps{display:flex;gap:12px;margin-bottom:24px}
+.step{flex:1;text-align:center;padding:12px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:12px;color:var(--text2)}
+.step.active{background:var(--primary);color:white;border-color:var(--primary)}
+.step.done{background:rgba(34,197,94,0.1);border-color:#22c55e;color:#22c55e}
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="navbar">
+    <a href="/" class="logo">🎬 GMube</a>
+    <div class="nav-links">
+        <a href="/profile" class="nav-link">👤 {{ user.username }}</a>
+    </div>
+</nav>
+
+<div class="container upload-container">
+    <div class="glass" style="padding:24px">
+        <h1 style="text-align:center;margin-bottom:20px;font-size:22px">📤 رفع فيديو جديد</h1>
+        
+        <!-- Steps -->
+        <div class="steps">
+            <div class="step active" id="step1">1️⃣ اختيار الملف</div>
+            <div class="step" id="step2">2️⃣ معاينة وفحص</div>
+            <div class="step" id="step3">3️⃣ رفع ونشر</div>
+        </div>
+        
+        <!-- Step 1: Choose File -->
+        <div id="section1">
+            <label style="display:block;margin-bottom:8px">عنوان الفيديو</label>
+            <input type="text" name="title" class="input" id="videoTitle" placeholder="اكتب عنواناً وصفياً..." required>
+            
+            <label style="display:block;margin:16px 0 8px">اختر ملف الفيديو</label>
+            <div class="glass" style="padding:32px;text-align:center;cursor:pointer" onclick="document.getElementById('videoInput').click()" id="dropZone">
+                <div style="font-size:48px;margin-bottom:8px">📁</div>
+                <div style="font-size:14px">انقر للاختيار أو اسحب وأفلت</div>
+                <div style="color:var(--text2);font-size:11px;margin-top:4px">MP4, WebM, AVI | حتى 100MB</div>
+            </div>
+            <input type="file" name="video" class="input" accept="video/*" required id="videoInput" style="display:none">
+            
+            <div id="fileInfo" style="display:none;margin-top:12px;padding:12px;background:var(--surface);border-radius:8px">
+                <div style="display:flex;justify-content:space-between">
+                    <span id="fileName">-</span>
+                    <span id="fileSize">-</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Step 2: Preview & Check -->
+        <div id="section2" style="display:none">
+            <h3 style="margin-bottom:12px">🔍 معاينة وفحص الفيديو</h3>
+            
+            <div class="preview-section active">
+                <video id="previewVideo" class="preview-video" controls></video>
+            </div>
+            
+            <div id="checkStatus" style="margin-top:12px"></div>
+            
+            <div style="display:flex;gap:8px;margin-top:16px">
+                <button class="btn btn-outline" onclick="goBack()">⬅️ رجوع</button>
+                <button class="btn btn-primary" onclick="checkVideo()" id="checkBtn">🔍 فحص الفيديو</button>
+                <button class="btn btn-success" onclick="startUpload()" id="uploadBtn" style="display:none">🚀 نشر الفيديو</button>
+            </div>
+        </div>
+        
+        <!-- Step 3: Uploading -->
+        <div id="section3" style="display:none;text-align:center;padding:32px">
+            <div style="font-size:48px;margin-bottom:16px" id="uploadEmoji">⏳</div>
+            <h3 id="uploadStatus">جاري الرفع...</h3>
+            <div class="chart-bar" style="margin:16px 0">
+                <div class="chart-fill" id="progressBar" style="width:0%;height:6px"></div>
+            </div>
+            <p style="color:var(--text2);font-size:13px" id="uploadDetail">يرجى الانتظار...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var selectedFile = null;
+var videoValid = false;
+var uploadStarted = false;
+
+// Drop zone handlers
+var dz = document.getElementById('dropZone');
+var vi = document.getElementById('videoInput');
+
+dz.addEventListener('dragover', function(e){e.preventDefault();dz.style.borderColor='var(--primary)'});
+dz.addEventListener('dragleave', function(){dz.style.borderColor='var(--border)'});
+dz.addEventListener('drop', function(e){
+    e.preventDefault();
+    dz.style.borderColor='var(--border)';
+    if(e.dataTransfer.files[0]){
+        handleFile(e.dataTransfer.files[0]);
+    }
+});
+
+vi.addEventListener('change', function(){
+    if(this.files[0]) handleFile(this.files[0]);
+});
+
+function handleFile(file){
+    // Validate type
+    var validTypes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo'];
+    if(!validTypes.includes(file.type)){
+        showToast('❌ صيغة غير مدعومة. استخدم MP4, WebM, AVI','error');
+        return;
+    }
+    
+    // Validate size
+    if(file.size > 100 * 1024 * 1024){
+        showToast('❌ حجم الملف كبير جداً (الحد 100MB)','error');
+        return;
+    }
+    
+    selectedFile = file;
+    
+    // Show file info
+    document.getElementById('fileInfo').style.display = 'block';
+    document.getElementById('fileName').textContent = '📹 ' + file.name;
+    document.getElementById('fileSize').textContent = (file.size / (1024*1024)).toFixed(1) + ' MB';
+    
+    // Go to step 2
+    goToStep(2);
+    
+    // Create preview
+    var url = URL.createObjectURL(file);
+    var preview = document.getElementById('previewVideo');
+    preview.src = url;
+    
+    // Auto check
+    setTimeout(function(){checkVideo()}, 500);
+}
+
+function goToStep(step){
+    document.getElementById('section1').style.display = step==1?'block':'none';
+    document.getElementById('section2').style.display = step==2?'block':'none';
+    document.getElementById('section3').style.display = step==3?'block':'none';
+    
+    // Update steps
+    document.querySelectorAll('.step').forEach(function(s){s.classList.remove('active','done')});
+    if(step==1) document.getElementById('step1').classList.add('active');
+    if(step==2) document.getElementById('step2').classList.add('active');
+    if(step==3) document.getElementById('step3').classList.add('active');
+    if(step>1) document.getElementById('step1').classList.add('done');
+    if(step>2) document.getElementById('step2').classList.add('done');
+}
+
+function goBack(){
+    goToStep(1);
+}
+
+function checkVideo(){
+    var checkBtn = document.getElementById('checkBtn');
+    var uploadBtn = document.getElementById('uploadBtn');
+    var statusDiv = document.getElementById('checkStatus');
+    
+    checkBtn.disabled = true;
+    checkBtn.textContent = '⏳ جاري الفحص...';
+    
+    statusDiv.innerHTML = '<div class="status-check status-checking">⏳ جاري فحص الفيديو...</div>';
+    
+    var video = document.getElementById('previewVideo');
+    
+    // Check if video loads
+    var timeout = setTimeout(function(){
+        statusDiv.innerHTML = '<div class="status-check status-invalid">⚠️ الفيديو لا يستجيب. قد يكون تالفاً</div>';
+        checkBtn.disabled = false;
+        checkBtn.textContent = '🔍 إعادة الفحص';
+        videoValid = false;
+    }, 5000);
+    
+    video.onloadeddata = function(){
+        clearTimeout(timeout);
+        
+        var duration = video.duration;
+        var width = video.videoWidth;
+        var height = video.videoHeight;
+        
+        if(duration && duration > 0 && width && height){
+            statusDiv.innerHTML = '<div class="status-check status-valid">✅ الفيديو صالح! المدة: ' + 
+                Math.floor(duration/60) + ':' + Math.floor(duration%60).toString().padStart(2,'0') + 
+                ' | الدقة: ' + width + 'x' + height + '</div>';
+            uploadBtn.style.display = 'inline-flex';
+            checkBtn.style.display = 'none';
+            videoValid = true;
+            document.getElementById('step2').classList.add('done');
+        } else {
+            statusDiv.innerHTML = '<div class="status-check status-invalid">❌ الفيديو غير صالح للتشغيل</div>';
+            videoValid = false;
+        }
+        
+        checkBtn.disabled = false;
+        checkBtn.textContent = '🔍 إعادة الفحص';
+    };
+    
+    video.onerror = function(){
+        clearTimeout(timeout);
+        statusDiv.innerHTML = '<div class="status-check status-invalid">❌ خطأ في تحميل الفيديو. قد يكون تالفاً</div>';
+        checkBtn.disabled = false;
+        checkBtn.textContent = '🔍 إعادة الفحص';
+        videoValid = false;
+    };
+    
+    // Reload video
+    video.load();
+}
+
+async function startUpload(){
+    if(!videoValid || uploadStarted) return;
+    
+    uploadStarted = true;
+    goToStep(3);
+    
+    var title = document.getElementById('videoTitle').value || selectedFile.name;
+    var formData = new FormData();
+    formData.append('video', selectedFile);
+    formData.append('title', title);
+    
+    // Simulate progress
+    var progress = 0;
+    var interval = setInterval(function(){
+        progress += Math.random() * 20;
+        if(progress > 90){
+            clearInterval(interval);
+            progress = 90;
+        }
+        document.getElementById('progressBar').style.width = progress + '%';
+        document.getElementById('uploadDetail').textContent = 'جاري رفع ' + Math.round(progress) + '%...';
+    }, 300);
+    
+    try{
+        var r = await fetch('/upload', {method:'POST', body:formData});
+        var d = await r.json();
+        
+        clearInterval(interval);
+        
+        if(r.ok && d.success){
+            document.getElementById('progressBar').style.width = '100%';
+            document.getElementById('uploadEmoji').textContent = '✅';
+            document.getElementById('uploadStatus').textContent = 'تم الرفع بنجاح!';
+            document.getElementById('uploadDetail').textContent = 'جاري التوجيه...';
+            
+            showToast('🎉 تم رفع الفيديو بنجاح!','success');
+            
+            setTimeout(function(){
+                window.location.href = '/watch/' + d.video_id;
+            }, 1500);
+        } else {
+            document.getElementById('uploadEmoji').textContent = '❌';
+            document.getElementById('uploadStatus').textContent = 'فشل الرفع';
+            document.getElementById('uploadDetail').textContent = d.error || 'خطأ غير معروف';
+            showToast('❌ ' + (d.error || 'فشل الرفع'), 'error');
+            uploadStarted = false;
+        }
+    } catch(e){
+        clearInterval(interval);
+        document.getElementById('uploadEmoji').textContent = '❌';
+        document.getElementById('uploadStatus').textContent = 'خطأ';
+        document.getElementById('uploadDetail').textContent = 'خطأ في الاتصال';
+        showToast('❌ خطأ في الاتصال', 'error');
+        uploadStarted = false;
+    }
+}
+</script>
+{% endblock %}

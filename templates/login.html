@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}🔑 تسجيل الدخول - GMube{% endblock %}
+
+{% block content %}
+<nav class="navbar">
+    <a href="/" class="logo"><i class="fas fa-play-circle"></i> GMube</a>
+</nav>
+
+<div style="max-width:420px;margin:60px auto;padding:28px" class="glass">
+    <div style="text-align:center;margin-bottom:24px">
+        <i class="fas fa-user-circle" style="font-size:56px;background:linear-gradient(135deg,#a855f7,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent"></i>
+        <h1 style="font-size:24px;margin-top:12px">تسجيل الدخول</h1>
+        <p style="color:var(--text2);font-size:13px">مرحباً بعودتك إلى GMube</p>
+    </div>
+    
+    <form id="loginForm">
+        <div style="margin-bottom:12px">
+            <label style="display:block;margin-bottom:4px;font-size:13px;color:var(--text2)">
+                <i class="fas fa-envelope"></i> البريد الإلكتروني
+            </label>
+            <input type="email" name="email" class="input" placeholder="example@email.com" required>
+        </div>
+        
+        <div style="margin-bottom:16px">
+            <label style="display:block;margin-bottom:4px;font-size:13px;color:var(--text2)">
+                <i class="fas fa-lock"></i> كلمة المرور
+            </label>
+            <input type="password" name="password" class="input" placeholder="••••••••" required>
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px">
+            <i class="fas fa-sign-in-alt"></i> دخول
+        </button>
+    </form>
+    
+    <p style="text-align:center;margin-top:16px;color:var(--text2);font-size:13px">
+        ليس لديك حساب؟ <a href="/register" style="color:var(--primary);text-decoration:none;font-weight:600">إنشاء حساب جديد</a>
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    var formData = new FormData(e.target);
+    var data = {
+        email: formData.get('email'),
+        password: formData.get('password')
+    };
+    
+    try {
+        var r = await fetch('/login', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+        var d = await r.json();
+        
+        if (d.success) {
+            // Save token in localStorage for persistence
+            localStorage.setItem('token', d.token);
+            localStorage.setItem('user', JSON.stringify(d.user));
+            
+            showToast('✅ تم تسجيل الدخول!', 'success');
+            setTimeout(function() { window.location.href = '/'; }, 800);
+        } else {
+            showToast('❌ ' + d.error, 'error');
+        }
+    } catch(e) {
+        showToast('❌ خطأ في الاتصال', 'error');
+    }
+});
+
+// Auto-redirect if already logged in
+if (localStorage.getItem('token')) {
+    fetch('/api/check-auth', {
+        headers: {'Authorization': 'Bearer ' + localStorage.getItem('token')}
+    }).then(r => r.json()).then(d => {
+        if (d.authenticated) {
+            window.location.href = '/';
+        }
+    });
+}
+</script>
+{% endblock %}

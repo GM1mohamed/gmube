@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}📝 إنشاء حساب{% endblock %}
+
+{% block content %}
+<nav class="navbar">
+    <a href="/" class="logo">🎬 GMube</a>
+</nav>
+
+<div style="max-width:400px;margin:60px auto;padding:24px" class="glass">
+    <h1 style="text-align:center;margin-bottom:20px;font-size:22px">📝 إنشاء حساب</h1>
+    
+    <form id="registerForm">
+        <input type="text" name="username" class="input" placeholder="اسم المستخدم" required>
+        <input type="email" name="email" class="input" placeholder="البريد الإلكتروني" required>
+        <input type="password" name="password" class="input" placeholder="كلمة المرور (6 أحرف على الأقل)" required>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:12px">🚀 تسجيل</button>
+    </form>
+    
+    <p style="text-align:center;margin-top:12px;color:var(--text2);font-size:13px">
+        لديك حساب؟ <a href="/login" style="color:var(--primary)">تسجيل الدخول</a>
+    </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('registerForm').addEventListener('submit',async function(e){
+    e.preventDefault();
+    
+    var formData=new FormData(e.target);
+    var data={
+        username:formData.get('username'),
+        email:formData.get('email'),
+        password:formData.get('password')
+    };
+    
+    try{
+        var r=await fetch('/register',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(data)
+        });
+        var d=await r.json();
+        
+        if(d.success){
+            showToast('✅ تم التسجيل بنجاح!','success');
+            setTimeout(function(){window.location.href='/login'},1500);
+        }else{
+            showToast('❌ '+d.error,'error');
+        }
+    }catch(e){
+        showToast('❌ خطأ في الاتصال','error');
+    }
+});
+</script>
+{% endblock %}

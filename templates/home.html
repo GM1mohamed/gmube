@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}🎬 GMube{% endblock %}
+{% block content %}
+<nav class="navbar">
+    <a href="/" class="logo">🎬 GMube</a>
+    <div class="nav-links">
+        <a href="/explore" class="nav-link desktop-only">🔍 استكشاف</a>
+        {% if user %}
+        <a href="/upload-page" class="btn btn-outline btn-sm">📤 رفع</a>
+        <a href="/profile" class="btn btn-outline btn-sm">👤 {{ user.username }}</a>
+        {% else %}
+        <a href="/login" class="btn btn-outline btn-sm">دخول</a>
+        <a href="/register" class="btn btn-primary btn-sm">تسجيل</a>
+        {% endif %}
+    </div>
+</nav>
+
+<div class="container">
+    <div class="glass" style="padding:24px;text-align:center;margin-bottom:20px">
+        <h2 style="font-size:18px">📤 ارفع فيديو الآن</h2>
+        <p style="color:var(--text2);margin:12px 0;font-size:13px">اسحب وأفلت أو اختر ملفاً</p>
+        <form id="uf" style="margin-top:12px">
+            <input type="text" name="title" class="input" placeholder="عنوان الفيديو" style="max-width:400px" required>
+            <input type="file" name="video" id="vi" accept="video/*" style="display:none" required>
+            <br>
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('vi').click()">📁 اختر</button>
+            <button type="submit" class="btn btn-primary">🚀 رفع</button>
+        </form>
+    </div>
+    
+    <h2 style="margin-bottom:16px;font-size:18px">📹 أحدث الفيديوهات</h2>
+    <div class="video-grid">
+        {% if videos %}
+        {% for v in videos %}
+        <div class="video-card glass" onclick="window.location.href='/watch/{{ v.id }}'">
+            <video class="video-thumb" muted preload="metadata">
+                <source src="{{ v.url }}#t=0.1" type="video/mp4">
+            </video>
+            <div class="video-body">
+                <div class="video-title">{{ v.title }}</div>
+                <div class="video-meta">
+                    <span>📅 {{ v.date }}</span>
+                    <span>👁️ {{ v.views }} · ❤️ {{ v.likes }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div style="text-align:center;padding:64px;color:var(--text2);grid-column:1/-1">
+            <div style="font-size:64px">🎬</div>
+            <h2>لا توجد فيديوهات</h2>
+            <p>ارفع أول فيديو!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var uz=document.querySelector('.glass'),vi=document.getElementById('vi');
+uz.addEventListener('dragover',function(e){e.preventDefault();uz.style.borderColor='var(--primary)'});
+uz.addEventListener('dragleave',function(e){uz.style.borderColor='var(--border)'});
+uz.addEventListener('drop',function(e){e.preventDefault();uz.style.borderColor='var(--border)';if(e.dataTransfer.files[0]){vi.files=e.dataTransfer.files;showToast('تم اختيار: '+e.dataTransfer.files[0].name,'success')}});
+document.getElementById('uf').addEventListener('submit',async function(e){
+    e.preventDefault();
+    var f=vi.files[0],t=document.querySelector('input[name=title]').value;
+    if(!f||!t){showToast('اختر ملفاً واكتب عنواناً','error');return}
+    showToast('جاري الرفع...','success');
+    var fd=new FormData();fd.append('video',f);fd.append('title',t);
+    try{
+        var r=await fetch('/upload',{method:'POST',body:fd});
+        var d=await r.json();
+        if(r.ok&&d.success){showToast('تم الرفع!','success');setTimeout(function(){location.reload()},1500)}
+        else showToast(d.error||'فشل','error');
+    }catch(e){showToast('خطأ','error')}
+});
+</script>
+{% endblock %}

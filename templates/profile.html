@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}{{ user.username }} - الملف الشخصي{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-header{background:linear-gradient(135deg,var(--primary),#ec4899);border-radius:var(--radius);padding:32px 20px;margin-bottom:24px;text-align:center}
+.avatar{width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.2);border:3px solid white;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 12px}
+.profile-name{font-size:24px;font-weight:bold;margin-bottom:4px}
+.profile-email{color:rgba(255,255,255,.8);font-size:14px}
+.profile-stats{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.stat-box{background:rgba(255,255,255,.15);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:12px 20px;min-width:90px}
+.stat-number{font-size:22px;font-weight:bold}
+.stat-label{font-size:10px;opacity:.8;margin-top:2px}
+.tabs{display:flex;gap:6px;margin:20px 0;border-bottom:2px solid var(--border);padding-bottom:10px;overflow-x:auto}
+.tab{padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text2);background:transparent;border:none;white-space:nowrap;flex-shrink:0}
+.tab.active{background:var(--primary);color:white}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:16px 0}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.stat-value{font-size:24px;font-weight:bold;color:var(--primary)}
+.chart-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:6px}
+.chart-fill{height:100%;background:linear-gradient(90deg,var(--primary),#ec4899);border-radius:3px}
+.table{width:100%;border-collapse:collapse;font-size:13px}
+.table th,.table td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--border)}
+.table th{color:var(--text2);font-size:11px}
+@media(max-width:768px){
+.profile-header{padding:24px 16px}
+.avatar{width:60px;height:60px;font-size:28px}
+.profile-name{font-size:20px}
+.stat-box{padding:10px 14px;min-width:70px}
+.stat-number{font-size:18px}
+.stats-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+.stat-card{padding:12px}
+.stat-value{font-size:20px}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="navbar">
+    <a href="/" class="logo">🎬 GMube</a>
+    <div class="nav-links">
+        <a href="/upload-page" class="btn btn-outline btn-sm desktop-only">📤 رفع</a>
+        <a href="/logout" class="nav-link" style="color:#ff4444">🚪 خروج</a>
+    </div>
+</nav>
+
+<div class="container">
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <div class="avatar">👤</div>
+        <h1 class="profile-name">{{ user.username }}</h1>
+        <p class="profile-email">📧 {{ user.email }}</p>
+        <div class="profile-stats">
+            <div class="stat-box">
+                <div class="stat-number" id="totalVideos">-</div>
+                <div class="stat-label">فيديو</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="totalViews">-</div>
+                <div class="stat-label">مشاهدة</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="totalLikes">-</div>
+                <div class="stat-label">إعجاب</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('videos')">📹 الفيديوهات</button>
+        <button class="tab" onclick="switchTab('dashboard')">📊 لوحة التحكم</button>
+        <button class="tab" onclick="switchTab('about')">ℹ️ عني</button>
+    </div>
+    
+    <!-- Videos Tab -->
+    <div id="tab-videos">
+        <h2 style="font-size:20px;margin:24px 0 16px;padding-bottom:8px;border-bottom:2px solid var(--border)">📹 فيديوهاتي</h2>
+        <div class="video-grid" id="userVideosGrid">
+            <p style="color:var(--text2);text-align:center;padding:48px">جاري التحميل...</p>
+        </div>
+    </div>
+    
+    <!-- Dashboard Tab -->
+    <div id="tab-dashboard" style="display:none">
+        <h2 style="font-size:20px;margin:24px 0 16px;padding-bottom:8px;border-bottom:2px solid var(--border)">📊 لوحة التحكم</h2>
+        <div class="stats-grid" id="statsGrid"></div>
+        
+        <h3 style="margin:20px 0 12px">📋 إدارة الفيديوهات</h3>
+        <div style="overflow-x:auto">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>الفيديو</th>
+                        <th class="desktop-only">التاريخ</th>
+                        <th>👁️</th>
+                        <th>❤️</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="5" style="text-align:center;color:var(--text2)">جاري التحميل...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- About Tab -->
+    <div id="tab-about" style="display:none">
+        <div class="glass" style="padding:24px">
+            <h2>ℹ️ معلومات الحساب</h2>
+            <div style="margin-top:16px">
+                <p><strong>👤 اسم المستخدم:</strong> {{ user.username }}</p>
+                <p><strong>📧 البريد الإلكتروني:</strong> {{ user.email }}</p>
+                <p><strong>📅 تاريخ التسجيل:</strong> {{ user.created_at or 'غير معروف' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal" id="editModal">
+    <div class="modal-content">
+        <h2>✏️ تعديل الفيديو</h2>
+        <form id="editForm">
+            <input type="hidden" id="editId">
+            <label>العنوان</label>
+            <input type="text" class="input" id="editTitle" required>
+            <label style="margin-top:12px">الوصف</label>
+            <textarea class="input" id="editDesc" placeholder="وصف الفيديو..." style="min-height:80px"></textarea>
+            <div style="display:flex;gap:8px;margin-top:16px">
+                <button type="submit" class="btn btn-primary">💾 حفظ</button>
+                <button type="button" class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchTab(tab){
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+    document.getElementById('tab-videos').style.display='none';
+    document.getElementById('tab-dashboard').style.display='none';
+    document.getElementById('tab-about').style.display='none';
+    document.getElementById('tab-'+tab).style.display='block';
+    
+    var tabs=document.querySelectorAll('.tab');
+    if(tab=='videos')tabs[0].classList.add('active');
+    else if(tab=='dashboard')tabs[1].classList.add('active');
+    else tabs[2].classList.add('active');
+}
+
+function openModal(id,title,desc){
+    document.getElementById('editId').value=id;
+    document.getElementById('editTitle').value=title;
+    document.getElementById('editDesc').value=desc||'';
+    document.getElementById('editModal').classList.add('active');
+}
+
+function closeModal(){
+    document.getElementById('editModal').classList.remove('active');
+}
+
+document.getElementById('editForm').addEventListener('submit',async function(e){
+    e.preventDefault();
+    var id=document.getElementById('editId').value;
+    var title=document.getElementById('editTitle').value;
+    var desc=document.getElementById('editDesc').value;
+    
+    try{
+        var r=await fetch('/api/video/'+id,{
+            method:'PUT',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({title:title,description:desc})
+        });
+        if(r.ok){
+            showToast('✅ تم التحديث','success');
+            closeModal();
+            loadDashboard();
+        }else{
+            showToast('❌ فشل التحديث','error');
+        }
+    }catch(e){
+        showToast('❌ خطأ','error');
+    }
+});
+
+async function deleteVideo(id){
+    if(!confirm('⚠️ هل أنت متأكد من حذف هذا الفيديو؟'))return;
+    try{
+        var r=await fetch('/api/video/'+id,{method:'DELETE'});
+        if(r.ok){
+            showToast('🗑️ تم الحذف','success');
+            loadDashboard();
+        }else{
+            showToast('❌ فشل الحذف','error');
+        }
+    }catch(e){
+        showToast('❌ خطأ','error');
+    }
+}
+
+async function loadDashboard(){
+    try{
+        var r=await fetch('/api/videos');
+        var d=await r.json();
+        if(!d.success||!d.videos)return;
+        
+        var v=d.videos;
+        var tv=0,tl=0;
+        v.forEach(function(x){tv+=x.views;tl+=(x.likes||0)});
+        var maxViews=Math.max.apply(null,v.map(function(x){return x.views}).concat([1]));
+        
+        document.getElementById('totalVideos').textContent=v.length;
+        document.getElementById('totalViews').textContent=tv;
+        document.getElementById('totalLikes').textContent=tl;
+        
+        // User videos grid
+        var gridHtml='';
+        v.forEach(function(x){
+            gridHtml+='<div class="video-card glass" onclick="window.location.href=\'/watch/'+x.id+'\'">';
+            gridHtml+='<video class="video-thumb" muted preload="metadata"><source src="'+x.url+'#t=0.1" type="video/mp4"></video>';
+            gridHtml+='<div class="video-body"><div class="video-title">'+x.title+'</div>';
+            gridHtml+='<div class="video-meta"><span>📅 '+x.date+'</span><span>👁️ '+x.views+' · ❤️ '+(x.likes||0)+'</span></div></div></div>';
+        });
+        document.getElementById('userVideosGrid').innerHTML=gridHtml||'<p style="color:var(--text2);text-align:center;padding:48px">لا توجد فيديوهات</p>';
+        
+        // Stats
+        var statsHtml='';
+        statsHtml+='<div class="stat-card"><div class="stat-value">'+v.length+'</div><div class="stat-label">📹 إجمالي الفيديوهات</div></div>';
+        statsHtml+='<div class="stat-card"><div class="stat-value">'+tv+'</div><div class="stat-label">👁️ المشاهدات</div></div>';
+        statsHtml+='<div class="stat-card"><div class="stat-value">'+tl+'</div><div class="stat-label">❤️ الإعجابات</div></div>';
+        statsHtml+='<div class="stat-card"><div class="stat-value">'+(v.length>0?Math.round(tv/v.length):0)+'</div><div class="stat-label">📊 متوسط المشاهدات</div></div>';
+        
+        v.slice(0,5).forEach(function(x){
+            var pct=Math.round(x.views/maxViews*100);
+            statsHtml+='<div class="stat-card"><div class="stat-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+x.title+'</div>';
+            statsHtml+='<div style="display:flex;justify-content:space-between;margin:6px 0;font-size:12px"><span>'+x.views+' 👁️</span><span>'+pct+'%</span></div>';
+            statsHtml+='<div class="chart-bar"><div class="chart-fill" style="width:'+pct+'%"></div></div></div>';
+        });
+        document.getElementById('statsGrid').innerHTML=statsHtml;
+        
+        // Table
+        var tableHtml='';
+        v.forEach(function(x){
+            tableHtml+='<tr>';
+            tableHtml+='<td style="display:flex;align-items:center;gap:6px"><video style="width:60px;height:34px;object-fit:cover;border-radius:4px" muted><source src="'+x.url+'#t=0.1"></video><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px">'+x.title+'</span></td>';
+            tableHtml+='<td class="desktop-only">'+x.date+'</td><td>'+x.views+'</td><td>'+(x.likes||0)+'</td>';
+            tableHtml+='<td style="display:flex;gap:4px">';
+            tableHtml+='<button class="btn btn-outline btn-sm" onclick="openModal(\''+x.id+'\',\''+x.title.replace(/'/g,"\\'")+'\',\''+(x.description||'').replace(/'/g,"\\'")+'\')">✏️</button>';
+            tableHtml+='<button class="btn btn-danger btn-sm" onclick="deleteVideo(\''+x.id+'\')">🗑️</button>';
+            tableHtml+='</td></tr>';
+        });
+        document.getElementById('tableBody').innerHTML=tableHtml;
+        
+    }catch(e){console.error(e)}
+}
+
+loadDashboard();
+</script>
+{% endblock %}

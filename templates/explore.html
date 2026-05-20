@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}🔍 استكشاف - GMube{% endblock %}
+
+{% block content %}
+<nav class="navbar">
+    <a href="/" class="logo">🎬 GMube</a>
+    <div class="nav-links">
+        <a href="/" class="nav-link">🏠 الرئيسية</a>
+    </div>
+</nav>
+
+<div class="container">
+    <h1 style="margin:20px 0;font-size:22px">🔍 استكشاف الفيديوهات</h1>
+    
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+        <input type="text" class="input" placeholder="ابحث عن فيديو..." id="searchInput" style="flex:1;min-width:200px">
+        <select class="input" id="sortSelect" style="max-width:150px" onchange="sortVideos()">
+            <option value="newest">الأحدث</option>
+            <option value="views">الأكثر مشاهدة</option>
+            <option value="likes">الأكثر إعجاباً</option>
+        </select>
+    </div>
+    
+    <div class="video-grid" id="videosGrid">
+        {% if videos %}
+        {% for v in videos %}
+        <div class="video-card glass" data-id="{{ v.id }}" data-title="{{ v.title }}" data-views="{{ v.views }}" data-likes="{{ v.likes }}">
+            <video class="video-thumb" muted preload="metadata">
+                <source src="{{ v.url }}#t=0.1" type="video/mp4">
+            </video>
+            <div class="video-body">
+                <div class="video-title">{{ v.title }}</div>
+                <div class="video-meta">
+                    <span>📅 {{ v.date }}</span>
+                    <span>👁️ {{ v.views }} · ❤️ {{ v.likes }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p style="color:var(--text2);text-align:center;padding:64px;grid-column:1/-1">لا توجد فيديوهات</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('searchInput').addEventListener('input',function(e){
+    var t=e.target.value.toLowerCase();
+    document.querySelectorAll('.video-card').forEach(function(c){
+        var title=c.getAttribute('data-title').toLowerCase();
+        c.style.display=title.includes(t)?'block':'none';
+    });
+});
+
+function sortVideos(){
+    var sort=document.getElementById('sortSelect').value;
+    var cards=Array.from(document.querySelectorAll('.video-card'));
+    
+    cards.sort(function(a,b){
+        if(sort=='views'){
+            return parseInt(b.getAttribute('data-views'))-parseInt(a.getAttribute('data-views'));
+        }else if(sort=='likes'){
+            return parseInt(b.getAttribute('data-likes'))-parseInt(a.getAttribute('data-likes'));
+        }
+        return 0;
+    });
+    
+    var grid=document.getElementById('videosGrid');
+    cards.forEach(function(c){
+        grid.appendChild(c);
+        c.addEventListener('click',function(){
+            window.location.href='/watch/'+c.getAttribute('data-id');
+        });
+    });
+}
+
+// Add click handlers
+document.querySelectorAll('.video-card').forEach(function(c){
+    c.addEventListener('click',function(){
+        window.location.href='/watch/'+c.getAttribute('data-id');
+    });
+});
+</script>
+{% endblock %}
