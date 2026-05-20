@@ -1,0 +1,5 @@
+temp_uploads/
+*.pyc
+__pycache__/
+.env
+videos_data.json
